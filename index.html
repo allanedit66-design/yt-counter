@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Stats — YouTube</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red: #FF0000;
+  --red-dim: #cc0000;
+  --red-glow: rgba(255,0,0,0.2);
+  --bg: #080808;
+  --surface: #111111;
+  --surface2: #1a1a1a;
+  --border: rgba(255,255,255,0.07);
+  --text: #ffffff;
+  --muted: rgba(255,255,255,0.42);
+  --blue: #4285F4;
+}
+
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+
+/* ─── SCREENS ─── */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; }
+
+/* ─── CONFIG SCREEN ─── */
+#screen-config {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  gap: 2rem;
+}
+
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.yt-box {
+  width: 52px; height: 37px;
+  background: var(--red);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.yt-box::after {
+  content: '';
+  border-left: 18px solid white;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  margin-left: 4px;
+}
+
+.logo-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.4rem;
+  letter-spacing: 0.07em;
+}
+
+.config-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2.5rem;
+  width: 100%; max-width: 500px;
+  display: flex; flex-direction: column; gap: 1.8rem;
+}
+
+.config-card h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+
+.field label {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.field input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 16px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+.field input:focus { border-color: var(--red); }
+.field input::placeholder { color: rgba(255,255,255,0.18); }
+
+.hint {
+  font-size: 12px;
+  color: rgba(255,255,255,0.28);
+  line-height: 1.7;
+}
+.hint a { color: #60a5fa; text-decoration: none; }
+.hint a:hover { text-decoration: underline; }
+
+.hint-steps {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: rgba(255,255,255,0.35);
+  line-height: 1.7;
+}
+.hint-steps b { color: rgba(255,255,255,0.55); font-weight: 500; }
+
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--muted); font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.btn-google {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: white;
+  color: #1f1f1f;
+  border: none; border-radius: 10px;
+  padding: 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  width: 100%;
+}
+.btn-google:hover { background: #f0f0f0; }
+.btn-google:active { transform: scale(0.98); }
+.btn-google:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.google-icon {
+  width: 20px; height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E") center/contain no-repeat;
+  flex-shrink: 0;
+}
+
+.error-msg {
+  font-size: 13px; color: #ff6b6b;
+  display: none;
+  padding: 12px 14px;
+  background: rgba(255,0,0,0.08);
+  border-radius: 8px;
+  border: 1px solid rgba(255,0,0,0.18);
+  line-height: 1.5;
+}
+
+/* ─── COUNTER SCREEN ─── */
+#screen-counter {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+#screen-counter::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.012) 80px, rgba(255,255,255,0.012) 81px),
+    repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.012) 80px, rgba(255,255,255,0.012) 81px);
+  pointer-events: none; z-index: 0;
+}
+
+.counter-inner {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 2.5rem;
+  width: 100%; max-width: 960px;
+}
+
+.channel-header {
+  display: flex; align-items: center; gap: 18px;
+}
+
+.avatar-wrap {
+  position: relative;
+}
+
+.channel-avatar {
+  width: 68px; height: 68px;
+  border-radius: 50%;
+  border: 2.5px solid var(--red);
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-initials {
+  width: 68px; height: 68px;
+  border-radius: 50%;
+  border: 2.5px solid var(--red);
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem; color: var(--red);
+}
+
+.live-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--red); color: white;
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 0.12em; padding: 3px 10px;
+  border-radius: 4px; text-transform: uppercase;
+  margin-top: 6px;
+}
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: white;
+  animation: blink 1.2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+.channel-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.7rem; letter-spacing: 0.04em;
+}
+
+/* Big subs */
+.subs-block { text-align: center; }
+
+.subs-label {
+  font-size: 13px; letter-spacing: 0.28em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.subs-number {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(5rem, 19vw, 15rem);
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-shadow: 0 0 100px rgba(255,0,0,0.2);
+  transition: color 0.25s, text-shadow 0.25s;
+  font-variant-numeric: tabular-nums;
+}
+.subs-number.bump {
+  color: var(--red);
+  text-shadow: 0 0 140px rgba(255,0,0,0.55);
+}
+
+.subs-unit {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(1.2rem, 3vw, 2.4rem);
+  color: var(--red); letter-spacing: 0.22em;
+  margin-top: 6px;
+}
+
+.delta-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; height: 38px; margin-top: 12px;
+}
+
+.delta-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 16px; border-radius: 100px;
+  font-size: 15px; font-weight: 500;
+  opacity: 0; transition: opacity 0.4s;
+}
+.delta-pill.show { opacity: 1; }
+.delta-pill.pos { background: rgba(0,200,100,0.14); color: #00e676; border: 1px solid rgba(0,200,100,0.22); }
+.delta-pill.neg { background: rgba(255,60,60,0.14); color: #ff5555; border: 1px solid rgba(255,60,60,0.22); }
+
+/* Stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px; width: 100%;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.2rem 1.5rem;
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+.stat-label {
+  font-size: 10px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+.stat-value {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(1.3rem, 3.2vw, 2rem);
+  letter-spacing: 0.02em;
+}
+
+.stat-value.views { color: #60a5fa; }
+.stat-value.videos { color: #a78bfa; }
+.stat-value.joined { color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 300; }
+
+/* Refresh */
+.refresh-row {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--muted); font-size: 12px;
+}
+
+.spinner {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.1);
+  border-top-color: var(--red);
+  animation: spin 0.9s linear infinite;
+  display: none;
+}
+.spinner.on { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.progress-bar {
+  flex: 1; height: 2px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 2px; overflow: hidden; max-width: 220px;
+}
+.progress-fill {
+  height: 100%; background: var(--red);
+  border-radius: 2px; width: 0%; transition: width 0.1s linear;
+}
+
+/* top-right buttons */
+.top-btns {
+  position: fixed; top: 18px; right: 18px;
+  display: flex; gap: 8px; z-index: 20;
+}
+.top-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  border-radius: 8px; color: var(--muted);
+  padding: 8px 14px; font-size: 12px;
+  cursor: pointer; letter-spacing: 0.04em;
+  transition: background 0.2s; font-family: 'DM Sans', sans-serif;
+}
+.top-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+.top-btn.danger:hover { background: rgba(255,0,0,0.15); color: #ff6b6b; border-color: rgba(255,0,0,0.3); }
+
+/* Milestone toast */
+.toast {
+  position: fixed; bottom: 40px; left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  background: var(--red); color: white;
+  padding: 14px 30px; border-radius: 14px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem; letter-spacing: 0.08em;
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 200; white-space: nowrap; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 580px) {
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .stat-card:last-child { grid-column: span 2; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     SCREEN 1 — CONFIG / CONNEXION
+═══════════════════════════════════════ -->
+<div id="screen-config" class="screen active">
+  <div class="logo-row">
+    <div class="yt-box"></div>
+    <span class="logo-title">LIVE STATS</span>
+  </div>
+
+  <div class="config-card">
+    <h2>CONFIGURATION</h2>
+
+    <div class="field">
+      <label>Client ID Google OAuth</label>
+      <input type="text" id="client-id" placeholder="xxxxxxx.apps.googleusercontent.com" autocomplete="off">
+    </div>
+
+    <div class="hint-steps">
+      <b>Comment obtenir ton Client ID (2 min) :</b>
+      1. <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a> → Nouveau projet<br>
+      2. APIs &amp; Services → Bibliothèque → activer <b>YouTube Data API v3</b><br>
+      3. Identifiants → Créer → <b>ID client OAuth 2.0</b> → Type : <b>Application Web</b><br>
+      4. Origines JS autorisées : <b>https://TONPSEUDO.github.io</b><br>
+      5. URI de redirection : <b>https://TONPSEUDO.github.io/yt-counter/</b><br>
+      6. Copie le Client ID ici ↑
+    </div>
+
+    <div class="field">
+      <label>Intervalle de refresh (secondes)</label>
+      <input type="number" id="refresh-rate" value="15" min="5" max="60">
+    </div>
+
+    <div class="error-msg" id="error-msg"></div>
+
+    <button class="btn-google" id="btn-connect" onclick="connectGoogle()">
+      <div class="google-icon"></div>
+      Se connecter avec Google
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN 2 — COMPTEUR LIVE
+═══════════════════════════════════════ -->
+<div id="screen-counter" class="screen">
+  <div class="top-btns">
+    <button class="top-btn danger" onclick="disconnect()">⟵ Déconnecter</button>
+  </div>
+
+  <div class="counter-inner">
+
+    <div class="channel-header">
+      <div class="avatar-wrap">
+        <div class="avatar-initials" id="avatar-initials">Y</div>
+        <img id="channel-avatar" class="channel-avatar" style="display:none" alt="">
+      </div>
+      <div>
+        <div class="channel-name" id="channel-name">CHARGEMENT...</div>
+        <div class="live-badge"><div class="live-dot"></div>EN DIRECT</div>
+      </div>
+    </div>
+
+    <div class="subs-block">
+      <div class="subs-label">ABONNÉS</div>
+      <div class="subs-number" id="subs-number">—</div>
+      <div class="subs-unit">SUBSCRIBERS</div>
+      <div class="delta-row">
+        <div class="delta-pill" id="delta-pill">+0</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Vues totales</div>
+        <div class="stat-value views" id="stat-views">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Vidéos</div>
+        <div class="stat-value videos" id="stat-videos">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Membre depuis</div>
+        <div class="stat-value joined" id="stat-joined">—</div>
+      </div>
+    </div>
+
+    <div class="refresh-row">
+      <div class="spinner" id="spinner"></div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <span>Prochain refresh dans <span id="countdown">—</span>s</span>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast">🎉 PALIER ATTEINT !</div>
+
+<script>
+// ═══ STATE ═══
+let accessToken = null;
+let channelId = null;
+let refreshRate = 15;
+let prevSubs = null;
+let firstLoad = true;
+let fetchTimer = null, countdownTimer = null, progressTimer = null;
+let elapsed = 0;
+
+const MILESTONES = [100,500,1000,5000,10000,50000,100000,500000,1000000,5000000,10000000];
+let passedMilestones = new Set();
+
+// ═══ OAUTH ═══
+function connectGoogle() {
+  const clientId = document.getElementById('client-id').value.trim();
+  if (!clientId) { showError('Entre ton Client ID Google OAuth.'); return; }
+  if (!clientId.includes('.apps.googleusercontent.com')) {
+    showError('Le Client ID doit terminer par .apps.googleusercontent.com'); return;
+  }
+
+  refreshRate = Math.max(5, parseInt(document.getElementById('refresh-rate').value) || 15);
+
+  // Save to sessionStorage to survive the redirect
+  sessionStorage.setItem('yt_client_id', clientId);
+  sessionStorage.setItem('yt_refresh_rate', refreshRate);
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: window.location.href.split('?')[0].split('#')[0],
+    response_type: 'token',
+    scope: 'https://www.googleapis.com/auth/youtube.readonly',
+    include_granted_scopes: 'true',
+  });
+
+  window.location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+}
+
+function handleOAuthCallback() {
+  const hash = window.location.hash.substring(1);
+  if (!hash) return false;
+  const params = new URLSearchParams(hash);
+  const token = params.get('access_token');
+  if (!token) return false;
+
+  accessToken = token;
+  // Clean URL
+  history.replaceState(null, '', window.location.pathname);
+
+  const savedClientId = sessionStorage.getItem('yt_client_id');
+  const savedRate = sessionStorage.getItem('yt_refresh_rate');
+  if (savedClientId) document.getElementById('client-id').value = savedClientId;
+  if (savedRate) refreshRate = parseInt(savedRate);
+
+  return true;
+}
+
+// ═══ API ═══
+async function fetchMyChannel() {
+  const r = await fetch(
+    'https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true',
+    { headers: { Authorization: 'Bearer ' + accessToken } }
+  );
+  if (r.status === 401) { disconnect(); throw new Error('Session expirée, reconnecte-toi.'); }
+  const d = await r.json();
+  if (d.error) throw new Error(d.error.message);
+  if (!d.items || !d.items.length) throw new Error('Aucune chaîne trouvée sur ce compte.');
+  return d.items[0];
+}
+
+async function fetchStats() {
+  document.getElementById('spinner').classList.add('on');
+  try {
+    const ch = await fetchMyChannel();
+    const subs  = parseInt(ch.statistics.subscriberCount);
+    const views = parseInt(ch.statistics.viewCount);
+    const videos= parseInt(ch.statistics.videoCount);
+
+    if (firstLoad) {
+      channelId = ch.id;
+      document.getElementById('channel-name').textContent = ch.snippet.title.toUpperCase();
+      const thumb = ch.snippet.thumbnails?.medium?.url || ch.snippet.thumbnails?.default?.url;
+      if (thumb) {
+        const img = document.getElementById('channel-avatar');
+        img.src = thumb; img.style.display = 'block';
+        document.getElementById('avatar-initials').style.display = 'none';
+      } else {
+        document.getElementById('avatar-initials').textContent = ch.snippet.title[0].toUpperCase();
+      }
+      document.getElementById('stat-joined').textContent = fmtDate(ch.snippet.publishedAt);
+      document.title = ch.snippet.title + ' — Live Stats';
+      firstLoad = false;
+    }
+
+    // Delta
+    if (prevSubs !== null && subs !== prevSubs) {
+      const diff = subs - prevSubs;
+      const pill = document.getElementById('delta-pill');
+      pill.textContent = (diff > 0 ? '+' : '') + fmt(diff);
+      pill.className = 'delta-pill show ' + (diff > 0 ? 'pos' : 'neg');
+      setTimeout(() => pill.classList.remove('show'), 7000);
+
+      const numEl = document.getElementById('subs-number');
+      numEl.classList.add('bump');
+      setTimeout(() => numEl.classList.remove('bump'), 700);
+    }
+
+    // Milestones
+    MILESTONES.forEach(m => {
+      if (subs >= m && !passedMilestones.has(m) && prevSubs !== null && prevSubs < m) {
+        passedMilestones.add(m);
+        showToast('🎉 ' + fmt(m) + ' ABONNÉS !');
+      }
+    });
+
+    prevSubs = subs;
+    animateNumber('subs-number', subs);
+    document.getElementById('stat-views').textContent  = fmt(views);
+    document.getElementById('stat-videos').textContent = fmt(videos);
+
+  } catch(e) {
+    console.error(e);
+    document.getElementById('subs-number').textContent = 'ERR';
+    showToast('⚠ ' + e.message);
+  }
+  document.getElementById('spinner').classList.remove('on');
+}
+
+// ═══ TIMER ═══
+function startRefreshCycle() {
+  clearTimeout(fetchTimer);
+  clearInterval(countdownTimer);
+  clearInterval(progressTimer);
+  elapsed = 0;
+
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('countdown').textContent = refreshRate;
+
+  progressTimer = setInterval(() => {
+    elapsed += 0.1;
+    document.getElementById('progress-fill').style.width = Math.min((elapsed/refreshRate)*100,100) + '%';
+  }, 100);
+
+  countdownTimer = setInterval(() => {
+    document.getElementById('countdown').textContent = Math.max(0, refreshRate - Math.round(elapsed));
+  }, 500);
+
+  fetchTimer = setTimeout(async () => {
+    await fetchStats();
+    startRefreshCycle();
+  }, refreshRate * 1000);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function disconnect() {
+  accessToken = null; channelId = null; prevSubs = null; firstLoad = true;
+  passedMilestones.clear();
+  clearTimeout(fetchTimer); clearInterval(countdownTimer); clearInterval(progressTimer);
+  showScreen('screen-config');
+}
+
+// ═══ UTILS ═══
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return parseInt(n).toLocaleString('fr-FR');
+}
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString('fr-FR', { year:'numeric', month:'long' });
+}
+
+function animateNumber(id, target) {
+  const el = document.getElementById(id);
+  const cur = parseInt(el.textContent.replace(/[\s\u00A0]/g,'')) || target;
+  if (cur === target) { el.textContent = fmt(target); return; }
+  const diff = target - cur, steps = 24;
+  let s = 0;
+  const iv = setInterval(() => {
+    s++;
+    el.textContent = fmt(Math.round(cur + diff*(s/steps)));
+    if (s >= steps) { clearInterval(iv); el.textContent = fmt(target); }
+  }, 28);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4500);
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// ═══ INIT ═══
+(async function init() {
+  if (handleOAuthCallback()) {
+    showScreen('screen-counter');
+    await fetchStats();
+    startRefreshCycle();
+  }
+})();
+</script>
+</body>
+</html>
